@@ -18,8 +18,9 @@ def test_public_scan_uses_same_validated_ip(monkeypatch):
         lambda url: (True, "Approved", validated_ip)
     )
 
-    def fake_http(url, pinned_ip=None):
+    def fake_http(url, pinned_ip=None, allow_redirects=False):
         assert pinned_ip == validated_ip
+        assert allow_redirects is True
         return {
             "status_code": 200,
             "headers": {},
