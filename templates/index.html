@@ -3,279 +3,908 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b1220">
-    <title>VulnCloud | Security Assessment</title>
+    <meta name="theme-color" content="#101d31">
+    <title>VulnCloud | Security Assessment Workspace</title>
     <style>
         :root {
-            --bg: #0b1220;
-            --surface: #111c2e;
-            --surface-soft: #16243a;
-            --border: #263750;
-            --text: #e5edf8;
-            --muted: #9aabc2;
-            --blue: #38bdf8;
-            --green: #4ade80;
-            --red: #fb7185;
-            --amber: #fbbf24;
+            color-scheme: light;
+            --navy-950: #0d1727;
+            --navy-900: #101d31;
+            --navy-850: #14243a;
+            --navy-800: #192d47;
+            --navy-700: #234363;
+            --blue-700: #1769aa;
+            --blue-600: #1c7bc2;
+            --blue-100: #e9f3fb;
+            --cyan: #23a5c4;
+            --page: #f3f6fa;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #17283c;
+            --muted: #66788d;
+            --border: #dce4ec;
+            --green: #168452;
+            --green-bg: #eaf7ef;
+            --red: #c23c4a;
+            --red-bg: #fff0f1;
+            --amber: #986713;
+            --amber-bg: #fff7e6;
+            --shadow: 0 10px 28px rgba(16, 35, 58, .055);
+            --radius: 14px;
         }
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
-            margin: 0; font-family: Arial, sans-serif;
-            background: radial-gradient(circle at top right, #142b46 0, var(--bg) 42%);
-            color: var(--text); line-height: 1.55;
+            margin: 0;
+            color: var(--text);
+            background: var(--page);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.55;
         }
-        header {
-            padding: 22px max(5%, calc((100% - 1080px) / 2));
-            background: rgba(17, 28, 46, .94);
-            border-bottom: 1px solid var(--border);
+        a { color: inherit; }
+        button, input { font: inherit; }
+        .app-shell { min-height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 22px 15px 18px;
+            color: #dce7f3;
+            background: linear-gradient(180deg, var(--navy-900), var(--navy-950));
+            border-right: 1px solid rgba(255,255,255,.06);
         }
-        .brand-row { display: flex; align-items: center; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 25px; }
         .brand-mark {
-            display: grid; place-items: center; width: 42px; height: 42px;
-            border-radius: 12px; background: #123653; color: var(--blue);
-            font-weight: 800; font-size: 20px;
+            width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center;
+            border: 1px solid rgba(126,198,239,.35); border-radius: 12px;
+            color: #fff; background: linear-gradient(145deg, #238bd0, #155d91);
+            box-shadow: 0 6px 18px rgba(0,0,0,.2); font-size: 20px; font-weight: 850;
         }
-        header h1 { color: var(--blue); margin: 0; font-size: 25px; letter-spacing: .3px; }
-        header p { color: var(--muted); margin: 3px 0 0; font-size: 13px; }
-        main { max-width: 1080px; margin: 34px auto; padding: 0 20px 45px; }
+        .brand-name { color: #fff; font-size: 18px; font-weight: 800; line-height: 1.15; letter-spacing: .1px; }
+        .brand-tagline { margin-top: 4px; color: #9fb4cb; font-size: 10px; }
+        .side-label { padding: 12px 11px 8px; color: #758ba4; font-size: 9px; font-weight: 850; letter-spacing: 1.2px; text-transform: uppercase; }
+        .side-nav { display: grid; gap: 5px; }
+        .side-nav a {
+            display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 9px 11px;
+            border: 1px solid transparent; border-radius: 9px; color: #b9c8d9;
+            text-decoration: none; font-size: 12px; font-weight: 650; transition: .15s ease;
+        }
+        .side-nav a:hover { color: #fff; background: rgba(255,255,255,.07); }
+        .side-nav a.active { color: #fff; border-color: rgba(82,166,224,.2); background: linear-gradient(90deg, rgba(31,126,190,.3), rgba(31,126,190,.11)); }
+        .nav-icon { width: 19px; height: 19px; display: grid; place-items: center; color: #8cb9dc; font-size: 15px; }
+        .side-spacer { flex: 1; }
+        .sidebar-note {
+            margin: 18px 4px 0; padding: 13px 12px; border: 1px solid rgba(255,255,255,.09);
+            border-radius: 11px; background: rgba(255,255,255,.045);
+        }
+        .sidebar-note strong { display: block; color: #eaf2fa; font-size: 11px; }
+        .sidebar-note p { margin: 5px 0 0; color: #8fa4bb; font-size: 10px; line-height: 1.5; }
+        .side-footer { padding: 16px 10px 0; color: #6f849b; font-size: 10px; }
+
+        /* Main workspace and top bar */
+        .workspace { min-width: 0; display: flex; flex-direction: column; }
+        .topbar {
+            min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+            padding: 12px 32px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.94);
+        }
+        .breadcrumb { color: #7b8ca0; font-size: 11px; }
+        .breadcrumb strong { color: #344b64; font-weight: 750; }
+        .topbar-right { display: flex; align-items: center; gap: 11px; }
+        .instance-pill {
+            display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+            border: 1px solid #dce8f1; border-radius: 30px; color: #456078; background: #f7fafc;
+            font-size: 10px; font-weight: 750; letter-spacing: .35px; text-transform: uppercase;
+        }
+        .instance-dot { width: 7px; height: 7px; border-radius: 50%; background: #22a06b; box-shadow: 0 0 0 3px #e2f4e9; }
+        .top-history {
+            display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid #d5e1eb;
+            border-radius: 8px; color: #274b6d; background: #fff; text-decoration: none; font-size: 11px; font-weight: 750;
+        }
+        .top-history:hover { border-color: #a9c6df; background: #f7fbff; }
+        main { width: min(1500px, 100%); margin: 0 auto; padding: 27px 32px 44px; flex: 1; }
+        .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 21px; }
+        .eyebrow { margin: 0 0 6px; color: var(--blue-700); font-size: 9px; font-weight: 850; letter-spacing: 1.2px; text-transform: uppercase; }
+        .page-heading h1 { margin: 0; color: var(--navy-900); font-size: clamp(23px, 2.4vw, 29px); line-height: 1.2; letter-spacing: -.5px; }
+        .page-heading p:last-child { max-width: 720px; margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+        .heading-tag { padding: 7px 10px; border: 1px solid #dce5ee; border-radius: 8px; color: #587086; background: #fff; font-size: 10px; font-weight: 750; white-space: nowrap; }
+
+        /* General panels */
         .panel {
-            background: rgba(17, 28, 46, .96); border: 1px solid var(--border);
-            padding: 25px; border-radius: 16px; margin-bottom: 22px;
-            box-shadow: 0 12px 32px rgba(0,0,0,.16);
+            min-width: 0; margin-bottom: 18px; padding: 21px;
+            border: 1px solid var(--border); border-radius: var(--radius);
+            background: var(--surface); box-shadow: var(--shadow);
         }
-        h2 { margin: 0 0 8px; font-size: 21px; }
-        h3 { margin: 25px 0 12px; font-size: 16px; color: #d7e8fa; }
+        .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+        .panel-heading h2 { margin: 0; color: var(--navy-900); font-size: 16px; letter-spacing: -.15px; }
+        .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+        h3 { margin: 23px 0 11px; color: #193a5a; font-size: 14px; line-height: 1.35; }
         .muted, .intro { color: var(--muted); }
-        .intro { margin: 0 0 18px; }
-        .field-label { display: block; font-size: 13px; color: #c4d2e4; margin-bottom: 8px; }
+
+        /* Scan form and real capability overview */
+        .launch-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, .9fr); gap: 17px; align-items: stretch; }
+        .form-panel { margin: 0; }
+        .field-label { display: block; margin-bottom: 7px; color: #344b63; font-size: 11px; font-weight: 800; }
         .target-input {
-            width: 100%; padding: 14px 15px; border: 1px solid #40536b;
-            border-radius: 9px; background: #0b1423; color: white; font-size: 15px;
+            display: block; width: 100%; min-height: 46px; padding: 11px 13px;
+            border: 1px solid #cbd8e4; border-radius: 9px; color: var(--text); background: #fff; font-size: 13px;
+            transition: border-color .15s ease, box-shadow .15s ease;
         }
-        input:focus { outline: 2px solid #0ea5e9; outline-offset: 2px; }
-        .permission {
-            display: flex; align-items: flex-start; gap: 10px;
-            margin: 15px 0; color: #c5d3e5; font-size: 13px;
+        .target-input::placeholder { color: #93a2b2; }
+        .target-input:focus { outline: none; border-color: var(--blue-600); box-shadow: 0 0 0 3px rgba(28,123,194,.13); }
+        .permission { display: flex; align-items: flex-start; gap: 9px; margin: 13px 0 16px; color: #53677d; font-size: 11px; }
+        .permission input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--blue-600); }
+        .primary-button, button {
+            min-height: 40px; padding: 9px 16px; border: 1px solid #176bb0; border-radius: 8px;
+            color: #fff; background: linear-gradient(180deg, #2587ca, #176eb2); cursor: pointer;
+            font-size: 11px; font-weight: 800; box-shadow: 0 4px 10px rgba(22,105,170,.13); transition: .13s ease;
         }
-        .permission input { margin-top: 4px; accent-color: #0284c7; }
-        button {
-            padding: 12px 19px; background: #0284c7; color: white; border: 0;
-            border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 14px;
+        .primary-button:hover, button:hover { filter: brightness(.97); transform: translateY(-1px); }
+        button:focus-visible, a:focus-visible { outline: 3px solid rgba(28,123,194,.3); outline-offset: 3px; }
+        .button-secondary { border: 1px solid #c9d9e8; color: #155f98; background: #f2f8fd; box-shadow: none; }
+        .button-secondary:hover { background: #e8f3fb; }
+        .capability-panel { margin: 0; padding: 20px; background: linear-gradient(155deg, #fff, #f8fbfe); }
+        .capability-list { display: grid; gap: 12px; margin-top: 13px; }
+        .capability-item { display: flex; align-items: flex-start; gap: 10px; }
+        .capability-icon {
+            width: 29px; height: 29px; flex: 0 0 29px; display: grid; place-items: center;
+            border: 1px solid #d8e8f4; border-radius: 8px; color: #176eaa; background: #edf6fc; font-size: 13px; font-weight: 850;
         }
-        button:hover { background: #0369a1; }
-        button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-        .button-secondary { background: #243b56; border: 1px solid #45617f; }
-        .button-secondary:hover { background: #304d6d; }
-        .result-top {
-            display: flex; justify-content: space-between; align-items: flex-start;
-            gap: 16px; flex-wrap: wrap;
+        .capability-item strong { display: block; color: #29445f; font-size: 11px; }
+        .capability-item span { display: block; margin-top: 2px; color: #74869a; font-size: 10px; line-height: 1.45; }
+
+        /* Results */
+        .result-panel { margin-top: 19px; }
+        .result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+        .result-top h2 { margin: 0; color: var(--navy-900); font-size: 18px; }
+        .result-top .muted { margin: 4px 0 0; font-size: 11px; }
+        .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 17px 0 10px; }
+        .meta-card, .metric-card, .tls-item { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+        .meta-card span, .metric-card span { display: block; margin-bottom: 4px; color: #77899c; font-size: 9px; font-weight: 850; letter-spacing: .7px; text-transform: uppercase; }
+        .meta-card strong { display: block; overflow-wrap: anywhere; color: #263f58; font-size: 12px; }
+        .saved-record { margin: 3px 0 14px; color: var(--muted); font-size: 10px; }
+        .saved-record a { color: var(--blue-700); font-weight: 750; text-decoration: none; }
+        .saved-record a:hover { text-decoration: underline; }
+        .score-panel {
+            display: grid; grid-template-columns: minmax(140px, .55fr) minmax(0, 2fr); align-items: center; gap: 22px;
+            padding: 17px; border: 1px solid #d7e5f0; border-radius: 12px; background: linear-gradient(110deg, #eff6fc, #f8fbfe);
         }
-        .meta-grid {
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px; margin: 18px 0;
-        }
-        .meta-card, .metric-card {
-            background: var(--surface-soft); border: 1px solid var(--border);
-            border-radius: 11px; padding: 14px;
-        }
-        .meta-card span, .metric-card span {
-            display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px;
-        }
-        .meta-card strong { overflow-wrap: anywhere; font-size: 14px; }
-        .score-layout {
-            display: grid; grid-template-columns: minmax(160px, .7fr) 2fr;
-            align-items: center; gap: 22px;
-        }
-        .score-value { font-size: 42px; font-weight: 800; color: var(--blue); line-height: 1.1; }
-        .score-value small { color: var(--muted); font-size: 16px; font-weight: 500; }
-        .score-rating { font-weight: 700; font-size: 18px; margin: 7px 0 2px; }
-        .score-message { color: var(--muted); margin: 0; font-size: 13px; }
-        .progress-track { height: 10px; background: #26364d; border-radius: 20px; overflow: hidden; margin-top: 13px; }
-        .progress-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 20px; }
-        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 4px; }
-        .metric-card strong { font-size: 22px; }
-        .good { color: var(--green); }
-        .bad { color: var(--red); }
-        .na { color: var(--amber); }
+        .score-block { text-align: center; }
+        .score-value { color: var(--navy-900); font-size: 39px; font-weight: 850; line-height: 1.04; letter-spacing: -1px; }
+        .score-value small { color: #7a8da1; font-size: 14px; font-weight: 650; letter-spacing: 0; }
+        .score-caption { margin-top: 5px; color: #72869a; font-size: 9px; font-weight: 850; letter-spacing: .8px; }
+        .score-rating { margin: 0 0 3px; color: var(--navy-900); font-size: 16px; font-weight: 850; }
+        .score-message { margin: 0; color: #61768b; font-size: 11px; }
+        .progress-track { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 20px; background: #dce8f2; }
+        .progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #176db2, #2ba7c5); }
+        .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 3px; }
+        .metric-card strong { color: var(--navy-900); font-size: 22px; line-height: 1.2; }
+        .good { color: var(--green) !important; }
+        .bad { color: var(--red) !important; }
+        .na { color: var(--amber) !important; }
         .error { color: var(--red); }
-        .status-pill {
-            display: inline-block; padding: 4px 9px; border-radius: 30px;
-            font-size: 11px; font-weight: 800; letter-spacing: .35px;
-            background: #26364d; white-space: nowrap;
-        }
-        .status-pill.good { background: rgba(74,222,128,.12); }
-        .status-pill.bad { background: rgba(251,113,133,.12); }
-        .status-pill.na { background: rgba(251,191,36,.12); }
+        .status-pill { display: inline-flex; align-items: center; padding: 4px 8px; border: 1px solid transparent; border-radius: 30px; font-size: 9px; font-weight: 850; letter-spacing: .3px; white-space: nowrap; }
+        .status-pill.good { border-color: #c8ead7; background: var(--green-bg); }
+        .status-pill.bad { border-color: #f5d0d4; background: var(--red-bg); }
+        .status-pill.na { border-color: #f0dfb9; background: var(--amber-bg); }
+        .section-rule { height: 1px; margin: 21px 0; border: 0; background: var(--border); }
         .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-        table { width: 100%; border-collapse: collapse; min-width: 620px; }
-        th, td { padding: 13px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-        th { background: #1b2b42; color: #dbeafe; font-size: 12px; text-transform: uppercase; letter-spacing: .45px; }
-        td { font-size: 13px; color: #cbd8e8; }
+        table { width: 100%; min-width: 620px; border-collapse: collapse; }
+        th, td { padding: 11px 13px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+        th { color: #526a81; background: #f1f5f9; font-size: 9px; font-weight: 850; letter-spacing: .65px; text-transform: uppercase; }
+        td { color: #40566d; background: #fff; font-size: 11px; }
+        tbody tr:nth-child(even) td { background: #fbfcfe; }
         tr:last-child td { border-bottom: 0; }
-        .recommendation {
-            background: #0d1727; border: 1px solid var(--border);
-            border-left: 3px solid var(--amber); border-radius: 9px;
-            padding: 14px 16px; margin: 10px 0;
+        .recommendation { margin: 9px 0; padding: 13px 15px; border: 1px solid var(--border); border-left: 3px solid #d39a36; border-radius: 9px; background: #fcfdff; }
+        .recommendation p { margin: 5px 0; color: #4c6177; font-size: 11px; overflow-wrap: anywhere; }
+        .recommendation p:first-child { margin-top: 0; }
+        .recommendation p:last-child { margin-bottom: 0; }
+        .recommendation strong { color: #253e57; }
+        .tls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .tls-item { overflow-wrap: anywhere; background: #fbfcfe; }
+        .tls-item span { display: block; margin-bottom: 3px; color: #788b9e; font-size: 9px; font-weight: 850; letter-spacing: .55px; text-transform: uppercase; }
+        .tls-item strong { color: #2c455e; font-size: 11px; }
+        .empty-state { padding: 10px 12px; border: 1px dashed #cbd8e4; border-radius: 9px; color: var(--muted); background: #f8fafc; font-size: 11px; }
+        #ai-analysis-container { padding: 15px; border: 1px solid #d7e6f1; border-radius: 11px; background: #f6faff; }
+        #ai-analysis-container > h3:first-of-type { margin-top: 15px; }
+        #ai-content h3 { margin-top: 19px; color: #174c78; }
+        #ai-content > p { color: #435a70; font-size: 12px; }
+        #ai-content .muted { color: var(--muted); font-size: 10px; }
+        #ai-content ul { padding-left: 19px; color: #52677e; font-size: 11px; }
+        .assessment-failed { border-color: #f0d3d7; background: #fffafb; }
+        footer { padding: 18px 26px 22px; border-top: 1px solid var(--border); color: #8191a3; background: #fff; text-align: center; font-size: 10px; }
+
+
+
+        /* Dark SOC-style results workspace (enabled only after a successful scan) */
+        body.results-mode {
+            color-scheme: dark;
+            color: #e8f0ff;
+            background: #07111f;
         }
-        .recommendation p { margin: 6px 0; font-size: 13px; color: #cbd8e8; }
-        .recommendation strong { color: #f1f6fd; }
-        .tls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .tls-item { background: #0d1727; border: 1px solid var(--border); padding: 11px 13px; border-radius: 9px; overflow-wrap: anywhere; }
-        .tls-item span { display: block; color: var(--muted); font-size: 11px; }
-        .tls-item strong { font-size: 13px; }
-        .empty-state { color: var(--muted); padding: 12px 0; }
-        footer { text-align: center; color: #74869e; font-size: 12px; padding: 8px 20px 25px; }
-        @media (max-width: 650px) {
-            main { margin-top: 20px; padding: 0 13px 30px; }
-            .panel { padding: 18px; border-radius: 13px; }
-            .score-layout { grid-template-columns: 1fr; gap: 10px; }
+        body.results-mode .workspace { background: #07111f; }
+        body.results-mode .topbar {
+            color: #c9d8eb; background: #0b1729; border-bottom-color: #1c3554;
+        }
+        body.results-mode .breadcrumb { color: #8399b4; }
+        body.results-mode .breadcrumb strong { color: #e1edff; }
+        body.results-mode .instance-pill {
+            color: #b9cce3; background: #101f35; border-color: #254362;
+        }
+        body.results-mode .instance-dot { box-shadow: 0 0 0 3px rgba(34,160,107,.16); }
+        body.results-mode .top-history {
+            color: #d7e7fb; background: #101f35; border-color: #294565;
+        }
+        body.results-mode .top-history:hover { background: #162b46; border-color: #3e6a96; }
+        body.results-mode main { width: min(1600px, 100%); padding-top: 25px; }
+        body.results-mode .page-heading h1 { color: #f2f7ff; }
+        body.results-mode .page-heading p:last-child { color: #92a8c2; }
+        body.results-mode .eyebrow { color: #58b9f4; }
+        body.results-mode footer {
+            color: #7288a3; background: #081426; border-top-color: #1c3554;
+        }
+        .results-view { color: #e8f0ff; }
+        .results-heading {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 18px; margin-bottom: 18px;
+        }
+        .results-heading-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .completion-icon {
+            width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center;
+            border: 1px solid rgba(39,214,169,.38); border-radius: 15px;
+            color: #50e3bd; background: rgba(16,185,129,.12);
+            box-shadow: 0 0 24px rgba(16,185,129,.09); font-size: 25px; font-weight: 900;
+        }
+        .results-heading .eyebrow { margin-bottom: 3px; color: #61c4ff; }
+        .results-heading h1 {
+            margin: 0; color: #f2f7ff; font-size: clamp(22px, 2.2vw, 30px);
+            line-height: 1.15; letter-spacing: -.55px;
+        }
+        .results-heading p { margin: 5px 0 0; color: #9cb1ca; font-size: 12px; }
+        .completed-pill {
+            display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+            padding: 8px 12px; border: 1px solid rgba(39,214,169,.35); border-radius: 30px;
+            color: #6ce7c2; background: rgba(16,185,129,.11); font-size: 10px;
+            font-weight: 850; letter-spacing: .55px; text-transform: uppercase;
+        }
+        .completed-pill::before {
+            width: 7px; height: 7px; border-radius: 50%; background: #29d6a4; content: "";
+            box-shadow: 0 0 10px rgba(41,214,164,.75);
+        }
+        .results-meta-strip {
+            display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(150px, .8fr) minmax(140px, .7fr);
+            gap: 0; margin-bottom: 18px; overflow: hidden;
+            border: 1px solid #1e3b5e; border-radius: 13px;
+            background: linear-gradient(110deg, #0d1c31, #10213a);
+            box-shadow: 0 10px 28px rgba(0,0,0,.13);
+        }
+        .result-meta-item { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px 17px; }
+        .result-meta-item + .result-meta-item { border-left: 1px solid #203b5b; }
+        .result-meta-icon {
+            width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
+            border: 1px solid #2a4c72; border-radius: 10px; color: #72c6ff;
+            background: #142b47; font-size: 15px; font-weight: 800;
+        }
+        .result-meta-copy { min-width: 0; }
+        .result-meta-copy span { display: block; color: #819ab7; font-size: 9px; font-weight: 850; letter-spacing: .7px; text-transform: uppercase; }
+        .result-meta-copy strong { display: block; margin-top: 3px; overflow-wrap: anywhere; color: #e6f0ff; font-size: 12px; }
+        .http-ok, .http-value {
+            display: inline-flex !important; align-items: center; width: fit-content; padding: 3px 8px;
+            border: 1px solid rgba(41,214,164,.3); border-radius: 20px;
+            color: #5de0b8 !important; background: rgba(16,185,129,.1); font-size: 10px !important;
+        }
+        .results-primary-grid {
+            display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+            gap: 16px; align-items: stretch; margin-bottom: 16px;
+        }
+        .results-secondary-grid {
+            display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+            gap: 16px; align-items: start; margin-bottom: 16px;
+        }
+        .results-tertiary-grid {
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .85fr);
+            gap: 16px; align-items: stretch;
+        }
+        .dark-card {
+            min-width: 0; padding: 18px; border: 1px solid #203d60; border-radius: 15px;
+            background: linear-gradient(145deg, rgba(17,34,57,.98), rgba(11,25,44,.98));
+            box-shadow: 0 13px 30px rgba(0,0,0,.16);
+        }
+        .dark-card-heading {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; margin-bottom: 14px;
+        }
+        .dark-card-heading h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: #edf5ff; font-size: 15px; letter-spacing: -.15px; }
+        .dark-card-heading p { margin: 4px 0 0; color: #829ab7; font-size: 10px; }
+        .card-symbol {
+            width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center;
+            border: 1px solid #27517a; border-radius: 9px; color: #75c9ff;
+            background: rgba(33,119,183,.15); font-size: 14px;
+        }
+        .score-content { display: grid; grid-template-columns: 160px minmax(0,1fr); align-items: center; gap: 17px; }
+        .score-gauge {
+            --gauge-color: #ff6479;
+            width: 150px; height: 150px; display: grid; place-items: center;
+            border-radius: 50%; background: conic-gradient(var(--gauge-color) calc(var(--score) * 1%), #263b59 0);
+            box-shadow: 0 0 25px rgba(48,107,170,.08);
+        }
+        .score-gauge.score-medium { --gauge-color: #f4bd52; }
+        .score-gauge.score-good { --gauge-color: #26d5a5; }
+        .score-gauge-inner {
+            width: 122px; height: 122px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 1px solid #254365; border-radius: 50%; background: #0c1b30;
+        }
+        .score-gauge-value { color: #f4f8ff; font-size: 35px; font-weight: 850; line-height: 1; letter-spacing: -1.2px; }
+        .score-gauge-value span { color: #9ab0c9; font-size: 14px; font-weight: 650; letter-spacing: 0; }
+        .score-gauge-rating { margin-top: 8px; padding: 3px 10px; border: 1px solid rgba(255,100,121,.35); border-radius: 20px; color: #ff9aaa; background: rgba(255,85,108,.12); font-size: 9px; font-weight: 850; }
+        .score-gauge.score-medium .score-gauge-rating { border-color: rgba(244,189,82,.35); color: #ffd47e; background: rgba(244,189,82,.1); }
+        .score-gauge.score-good .score-gauge-rating { border-color: rgba(38,213,165,.35); color: #67e7c2; background: rgba(38,213,165,.1); }
+        .score-detail-label { color: #8ca4c0; font-size: 9px; font-weight: 850; letter-spacing: .7px; text-transform: uppercase; }
+        .score-detail-rating { margin: 5px 0 7px; color: #ff8294; font-size: 17px; font-weight: 850; }
+        .score-detail-rating.medium { color: #ffd078; }
+        .score-detail-rating.good { color: #59e1ba !important; }
+        .score-detail-message { margin: 0; color: #a7bad1; font-size: 11px; line-height: 1.55; }
+        .score-progress-track { height: 7px; margin-top: 13px; overflow: hidden; border-radius: 20px; background: #263b58; }
+        .score-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff637a, #ff9b70); }
+        .score-progress-fill.medium { background: linear-gradient(90deg, #e9a83e, #ffd46e); }
+        .score-progress-fill.good { background: linear-gradient(90deg, #16b98e, #5be0b6); }
+        .applicable-checks { margin-top: 8px; color: #8ea4be; font-size: 10px; }
+        .result-counts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin-top: 17px; }
+        .result-count-card { min-width: 0; padding: 11px 12px; border: 1px solid #294b6e; border-radius: 11px; background: #10243c; }
+        .result-count-card.present { border-color: rgba(37,207,159,.35); background: linear-gradient(145deg, rgba(14,83,73,.4), rgba(13,38,51,.8)); }
+        .result-count-card.missing { border-color: rgba(255,91,112,.35); background: linear-gradient(145deg, rgba(103,32,53,.38), rgba(46,28,49,.7)); }
+        .result-count-card.na-card { border-color: #34516f; }
+        .result-count-card span { display: block; color: #91a9c4; font-size: 9px; font-weight: 800; letter-spacing: .45px; text-transform: uppercase; }
+        .result-count-card strong { display: block; margin-top: 2px; color: #eef5ff; font-size: 24px; line-height: 1.2; }
+        .result-count-card.present strong { color: #60e3bd; }
+        .result-count-card.missing strong { color: #ff8294; }
+        .result-count-card small { display: block; margin-top: 3px; color: #879db7; font-size: 9px; line-height: 1.35; }
+
+        /* AI card */
+        .ai-dark-card { position: relative; overflow: hidden; border-color: #51418d; background: radial-gradient(circle at 100% 0, rgba(112,69,202,.2), transparent 43%), linear-gradient(145deg, #171b3a, #101c34 65%, #101b30); }
+        .ai-dark-card::after { position: absolute; right: -70px; bottom: -105px; width: 230px; height: 190px; border: 1px solid rgba(134,104,255,.2); border-radius: 50%; content: ""; pointer-events: none; }
+        .ai-provider-pill { padding: 5px 9px; border: 1px solid rgba(155,119,255,.4); border-radius: 22px; color: #c7b6ff; background: rgba(111,77,209,.16); font-size: 9px; font-weight: 850; white-space: nowrap; }
+        #ai-analysis-container { position: relative; z-index: 1; padding: 0; border: 0; border-radius: 0; background: transparent; }
+        #ai-status { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #33466d; border-radius: 9px; color: #b8c9e5; background: rgba(15,31,56,.7); font-size: 10px; }
+        #ai-content { color: #dbe8fb; }
+        #ai-content h3 { margin: 17px 0 8px; color: #c5b5ff; font-size: 12px; }
+        #ai-content > p { color: #c1d0e5; font-size: 11px; line-height: 1.58; }
+        #ai-content > p.muted { color: #8ea4c3; font-size: 9px; }
+        #ai-content ul { padding-left: 18px; color: #c0cde2; font-size: 10px; }
+        #ai-content .recommendation {
+            margin: 9px 0; padding: 11px 12px; border: 1px solid #39426b;
+            border-left: 3px solid #9272f5; border-radius: 9px; background: rgba(12,24,47,.72);
+        }
+        #ai-content .recommendation p { color: #bdcce2; font-size: 10px; }
+        #ai-content .recommendation strong { color: #f0ecff; }
+
+        /* Findings, TLS, remediation and report panels */
+        .dark-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #263f60; border-radius: 10px; }
+        .dark-table { width: 100%; min-width: 560px; border-collapse: collapse; }
+        .dark-table th { padding: 10px 11px; border-bottom: 1px solid #2a4668; color: #a9bdd6; background: #152a45; font-size: 9px; font-weight: 850; letter-spacing: .55px; text-transform: uppercase; }
+        .dark-table td { padding: 10px 11px; border-bottom: 1px solid rgba(47,72,104,.62); color: #c6d5e8; background: transparent; font-size: 10px; }
+        .dark-table tbody tr:nth-child(even) td { background: rgba(28,48,74,.38); }
+        .dark-table tbody tr:last-child td { border-bottom: 0; }
+        .dark-table td:first-child { color: #e6effc; font-weight: 700; }
+        .dark-status { display: inline-flex; padding: 3px 8px; border: 1px solid transparent; border-radius: 20px; font-size: 9px; font-weight: 850; white-space: nowrap; }
+        .dark-status.present { color: #5ce0b7; border-color: rgba(40,210,161,.3); background: rgba(16,185,129,.12); }
+        .dark-status.missing { color: #ff8b9b; border-color: rgba(255,91,112,.3); background: rgba(255,91,112,.12); }
+        .dark-status.na { color: #f2c56e; border-color: rgba(244,189,82,.3); background: rgba(244,189,82,.1); }
+        .dark-recommendation { margin: 9px 0; padding: 12px 13px; border: 1px solid #2b4566; border-left: 3px solid #d7a64e; border-radius: 9px; background: rgba(13,29,49,.8); }
+        .dark-recommendation h3 { margin: 0 0 7px; color: #e4efff; font-size: 11px; }
+        .dark-recommendation p { margin: 5px 0; color: #aebfd4; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+        .dark-recommendation strong { color: #dce9fa; }
+        .tls-dark-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+        .tls-dark-item { padding: 11px 12px; border: 1px solid #2b4566; border-radius: 9px; background: #10233a; overflow-wrap: anywhere; }
+        .tls-dark-item span { display: block; color: #849cb8; font-size: 9px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+        .tls-dark-item strong { display: block; margin-top: 3px; color: #e0ebf9; font-size: 11px; }
+        .dark-empty { padding: 11px 12px; border: 1px dashed #385272; border-radius: 9px; color: #a8bad0; background: rgba(12,28,49,.55); font-size: 10px; }
+        .report-download-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 118px; border-color: #284b70; background: linear-gradient(125deg, #112742, #102039); }
+        .report-download-copy { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .report-download-icon { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border: 1px solid #2b5d8a; border-radius: 11px; color: #75ccff; background: rgba(32,137,210,.14); font-size: 19px; }
+        .report-download-copy h2 { margin: 0; color: #edf5ff; font-size: 13px; }
+        .report-download-copy p { margin: 5px 0 0; color: #91a9c3; font-size: 10px; line-height: 1.45; }
+        .pdf-download-button {
+            flex: 0 0 auto; min-height: 39px; padding: 9px 13px; border: 1px solid #357de8;
+            border-radius: 8px; color: #fff; background: linear-gradient(135deg, #167acb, #6355e8);
+            box-shadow: 0 5px 16px rgba(46,99,217,.2); font-size: 10px; font-weight: 850;
+        }
+        .pdf-download-button:hover { filter: brightness(1.1); }
+        .history-record-note { margin-top: 13px; color: #8298b3; font-size: 10px; }
+        .history-record-note a { color: #69c4ff; font-weight: 750; text-decoration: none; }
+        .history-record-note a:hover { text-decoration: underline; }
+
+        @media (max-width: 1100px) {
+            .results-primary-grid, .results-secondary-grid, .results-tertiary-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            body.results-mode main { padding: 20px 14px 30px; }
+            .results-heading { align-items: flex-start; }
+            .completed-pill { display: none; }
+            .results-meta-strip { grid-template-columns: 1fr; }
+            .result-meta-item + .result-meta-item { border-left: 0; border-top: 1px solid #203b5b; }
+            .score-content { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+            .score-detail { width: 100%; }
+            .score-progress-track { margin-top: 11px; }
+        }
+        @media (max-width: 520px) {
+            .results-heading { display: block; }
+            .results-heading-main { align-items: flex-start; }
+            .results-heading .completion-icon { width: 40px; height: 40px; flex-basis: 40px; }
+            .results-heading h1 { font-size: 21px; }
+            .result-counts { gap: 6px; }
+            .result-count-card { padding: 9px; }
+            .result-count-card strong { font-size: 20px; }
+            .dark-card { padding: 14px; }
+            .tls-dark-grid { grid-template-columns: 1fr; }
+            .report-download-card { align-items: flex-start; flex-direction: column; }
+            .pdf-download-button { width: 100%; }
+        }
+
+        @media (max-width: 1050px) {
+            .app-shell { grid-template-columns: 210px minmax(0, 1fr); }
+            .topbar { padding-right: 22px; padding-left: 22px; }
+            main { padding-right: 22px; padding-left: 22px; }
+            .launch-grid { grid-template-columns: minmax(0, 1.5fr) minmax(230px, .9fr); }
+        }
+        @media (max-width: 780px) {
+            .app-shell { display: block; }
+            .sidebar { min-height: auto; padding: 12px 15px; }
+            .brand { padding: 0 4px 12px; }
+            .side-label, .sidebar-note, .side-footer, .side-spacer { display: none; }
+            .side-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+            .side-nav a { min-height: 36px; padding: 7px 10px; font-size: 11px; }
+            .topbar { min-height: 54px; padding: 9px 16px; }
+            main { padding: 22px 16px 32px; }
+            .launch-grid { grid-template-columns: 1fr; }
+            .capability-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .topbar { align-items: flex-start; }
+            .breadcrumb { padding-top: 7px; }
+            .instance-pill { display: none; }
+            .page-heading { display: block; }
+            .heading-tag { display: inline-flex; margin-top: 12px; }
+            .panel { padding: 16px; border-radius: 12px; }
             .meta-grid, .tls-grid { grid-template-columns: 1fr; }
-            .metrics { gap: 8px; }
-            .metric-card { padding: 11px; }
+            .score-panel { grid-template-columns: 1fr; gap: 12px; }
+            .score-block { text-align: left; }
+            .metrics { gap: 7px; }
+            .metric-card { padding: 10px; }
             .metric-card strong { font-size: 19px; }
-            header { padding: 17px 18px; }
+            .metric-card span { font-size: 8px; }
+            .capability-list { grid-template-columns: 1fr; }
+            .result-actions, .result-actions form, .result-actions button { width: 100%; }
         }
     </style>
 </head>
-<body>
-<header>
-    <div class="brand-row">
-        <div class="brand-mark">V</div>
-        <div>
-            <h1>VulnCloud</h1>
-            <p>Web-Based Security Assessment Platform</p>
-            <p style="margin-top:8px;"><a href="{{ url_for('history') }}" style="color:#7dd3fc;text-decoration:none;font-weight:700;">Assessment History →</a></p>
+<body class="{% if scan_result and scan_result.success %}results-mode{% endif %}">
+<div class="app-shell">
+    <aside class="sidebar" aria-label="Application sidebar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">V</div>
+            <div>
+                <div class="brand-name">VulnCloud</div>
+                <div class="brand-tagline">Web Security Assessment</div>
+            </div>
         </div>
-    </div>
-</header>
 
-<main>
-    <section class="panel">
-        <h2>Security Assessment</h2>
-        <p class="intro">Assess a local test URL or a public website you own or have explicit permission to test.</p>
-        <form method="POST">
-            <label class="field-label" for="target">Target URL</label>
-            <input class="target-input" id="target" type="url" name="target"
-                   placeholder="http://127.0.0.1:5000" value="{{ target }}" required>
-            <label class="permission">
-                <input type="checkbox" name="authorized" value="yes" {{ 'checked' if authorized else '' }}>
-                <span>I own this website or have explicit permission to test it.</span>
-            </label>
-            <button type="submit">Start Security Scan</button>
-        </form>
-    </section>
+        <div class="side-label">Workspace</div>
+        <nav class="side-nav" aria-label="Main navigation">
+            <a class="active" href="#dashboard"><span class="nav-icon" aria-hidden="true">◫</span>Dashboard</a>
+            <a href="{{ url_for('dashboard') }}#assessment-form"><span class="nav-icon" aria-hidden="true">⌕</span>New Assessment</a>
+            <a href="{{ url_for('history') }}"><span class="nav-icon" aria-hidden="true">▤</span>Assessment History</a>
+        </nav>
 
-    {% if scan_result %}
-    <section class="panel">
-        {% if scan_result.success %}
-            <div class="result-top">
-                <div>
-                    <h2>Assessment Overview</h2>
-                    <p class="muted" style="margin:4px 0 0;">Scan completed successfully.</p>
-                </div>
-                <form method="POST" action="{{ url_for('download_report') }}">
-                    <input type="hidden" name="target" value="{{ scan_result.target }}">
-                    {% if authorized %}<input type="hidden" name="authorized" value="yes">{% endif %}
-                    <button class="button-secondary" type="submit">Download PDF Report</button>
-                </form>
+        <div class="side-label">Assessment modules</div>
+        <nav class="side-nav" aria-label="Assessment modules">
+            <a href="#header-analysis"><span class="nav-icon" aria-hidden="true">◈</span>HTTP Header Analysis</a>
+            <a href="#tls-analysis"><span class="nav-icon" aria-hidden="true">◇</span>TLS / SSL Analysis</a>
+            <a href="#ai-analysis-container"><span class="nav-icon" aria-hidden="true">✧</span>AI-Assisted Analysis</a>
+        </nav>
+
+        <div class="side-spacer"></div>
+        <div class="sidebar-note">
+            <strong>Authorized assessment only</strong>
+            <p>Assess websites you own or have explicit permission to test.</p>
+        </div>
+        <div class="side-footer">VulnCloud · Security Assessment Platform</div>
+    </aside>
+
+    <div class="workspace" id="dashboard">
+        <div class="topbar">
+            <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{% if scan_result and scan_result.success %}Assessment Results{% else %}Security Dashboard{% endif %}</strong></div>
+            <div class="topbar-right">
+                <span class="instance-pill"><span class="instance-dot" aria-hidden="true"></span>Local instance</span>
+                <a class="top-history" href="{{ url_for('history') }}">History <span aria-hidden="true">→</span></a>
             </div>
+        </div>
 
-            <div class="meta-grid">
-                <div class="meta-card"><span>Target</span><strong>{{ scan_result.target }}</strong></div>
-                <div class="meta-card"><span>HTTP Status</span><strong>{{ scan_result.status_code }}</strong></div>
-            </div>
-
-            {% if history_id %}
-            <p class="muted" style="font-size:12px;">Assessment saved to history ·
-                <a href="{{ url_for('history_detail', assessment_id=history_id) }}" style="color:#7dd3fc;">View saved record</a>
-            </p>
-            {% endif %}
-
-            <h3>Security Score</h3>
-            <div class="score-layout">
-                <div>
-                    <div class="score-value">{{ scan_result.score.score }}<small> / 100</small></div>
-                    <div class="score-rating">{{ scan_result.score.rating }}</div>
+        <main>
+            {% if scan_result and scan_result.success %}
+            <section class="results-view" aria-labelledby="assessment-result-title">
+                <div class="results-heading">
+                    <div class="results-heading-main">
+                        <div class="completion-icon" aria-hidden="true">✓</div>
+                        <div>
+                            <p class="eyebrow">Security Assessment Results</p>
+                            <h1 id="assessment-result-title">Assessment Completed</h1>
+                            <p>The security assessment has completed. Review the recorded findings and remediation guidance below.</p>
+                        </div>
+                    </div>
+                    <span class="completed-pill">Assessment completed</span>
                 </div>
-                <div>
-                    <p class="score-message">{{ scan_result.score.message }}</p>
-                    <div class="progress-track" role="progressbar"
-                         aria-label="Security score" aria-valuemin="0" aria-valuemax="100"
-                         aria-valuenow="{{ scan_result.score.score }}">
-                        <div class="progress-fill" style="width: {{ scan_result.score.score }}%;"></div>
+
+                <div class="results-meta-strip" aria-label="Assessment details">
+                    <div class="result-meta-item">
+                        <div class="result-meta-icon" aria-hidden="true">◎</div>
+                        <div class="result-meta-copy">
+                            <span>Target URL</span>
+                            <strong>{{ scan_result.target }}</strong>
+                        </div>
+                    </div>
+                    <div class="result-meta-item">
+                        <div class="result-meta-icon" aria-hidden="true">▤</div>
+                        <div class="result-meta-copy">
+                            <span>HTTP Response</span>
+                            <strong class="http-value">{{ scan_result.status_code }}</strong>
+                        </div>
+                    </div>
+                    <div class="result-meta-item">
+                        <div class="result-meta-icon" aria-hidden="true">▣</div>
+                        <div class="result-meta-copy">
+                            <span>Assessment Record</span>
+                            <strong>{% if history_id %}#{{ history_id }} · Saved{% else %}Not saved{% endif %}</strong>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            {% set ns = namespace(present=0, missing=0, na=0) %}
-            {% for item in scan_result.headers %}
-                {% if item.status == 'PRESENT' %}{% set ns.present = ns.present + 1 %}
-                {% elif item.status == 'MISSING' %}{% set ns.missing = ns.missing + 1 %}
-                {% else %}{% set ns.na = ns.na + 1 %}{% endif %}
-            {% endfor %}
-            <div class="metrics">
-                <div class="metric-card"><span>Headers present</span><strong class="good">{{ ns.present }}</strong></div>
-                <div class="metric-card"><span>Headers missing</span><strong class="bad">{{ ns.missing }}</strong></div>
-                <div class="metric-card"><span>Not applicable</span><strong class="na">{{ ns.na }}</strong></div>
-            </div>
-
-            <h3>HTTP Security Headers</h3>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Security Header</th><th>Status</th><th>Purpose</th></tr></thead>
-                    <tbody>
-                    {% for item in scan_result.headers %}
-                    <tr>
-                        <td>{{ item.name }}</td>
-                        <td>
-                            {% if item.status == 'PRESENT' %}<span class="status-pill good">PRESENT</span>
-                            {% elif item.status == 'MISSING' %}<span class="status-pill bad">MISSING</span>
-                            {% else %}<span class="status-pill na">NOT APPLICABLE</span>{% endif %}
-                        </td>
-                        <td>{{ item.recommendation }}</td>
-                    </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            <h3>TLS / SSL Certificate Analysis</h3>
-            {% if scan_result.tls %}
-                {% if scan_result.tls.success %}
-                <div class="tls-grid">
-                    <div class="tls-item"><span>Certificate verification</span><strong class="{{ 'good' if scan_result.tls.verification == 'VALID' else 'bad' }}">{{ scan_result.tls.verification }}</strong></div>
-                    <div class="tls-item"><span>TLS version</span><strong>{{ scan_result.tls.tls_version }}</strong></div>
-                    <div class="tls-item"><span>Certificate issuer</span><strong>{{ scan_result.tls.issuer }}</strong></div>
-                    <div class="tls-item"><span>Expiry date</span><strong>{{ scan_result.tls.expiry_date }}</strong></div>
-                    <div class="tls-item"><span>Days remaining</span><strong>{{ scan_result.tls.days_remaining }}</strong></div>
-                </div>
-                {% else %}
-                <p class="error">TLS analysis failed: {{ scan_result.tls.error }}</p>
-                {% endif %}
-            {% elif scan_result.target.startswith('http://') %}
-                <p class="empty-state">Not applicable: the target uses HTTP, not HTTPS.</p>
-            {% endif %}
-
-            <h3>Automatic Security Recommendations</h3>
-            {% if scan_result.recommendations %}
-                {% for item in scan_result.recommendations %}
-                <div class="recommendation">
-                    <p><strong>{{ item.title }}</strong></p>
-                    <p><strong>Finding:</strong> {{ item.finding }}</p>
-                    <p><strong>Why it matters:</strong> {{ item.why }}</p>
-                    <p><strong>Suggested fix:</strong> {{ item.fix }}</p>
-                </div>
+                {% set ns = namespace(present=0, missing=0, na=0) %}
+                {% for item in scan_result.headers %}
+                    {% if item.status == 'PRESENT' %}{% set ns.present = ns.present + 1 %}
+                    {% elif item.status == 'MISSING' %}{% set ns.missing = ns.missing + 1 %}
+                    {% else %}{% set ns.na = ns.na + 1 %}{% endif %}
                 {% endfor %}
+                {% set score_value = scan_result.score.score|int %}
+                {% set score_class = 'score-low' if score_value < 40 else ('score-medium' if score_value < 70 else 'score-good') %}
+                {% set fill_class = 'medium' if score_value >= 40 and score_value < 70 else ('good' if score_value >= 70 else '') %}
+
+                <div class="results-primary-grid">
+                    <section class="dark-card posture-card" aria-labelledby="posture-heading">
+                        <div class="dark-card-heading">
+                            <h2 id="posture-heading"><span class="card-symbol" aria-hidden="true">⬡</span>Security Posture Score</h2>
+                        </div>
+                        <div class="score-content">
+                            <div class="score-gauge {{ score_class }}" style="--score: {{ score_value }};" role="img" aria-label="Security score {{ score_value }} out of 100">
+                                <div class="score-gauge-inner">
+                                    <div class="score-gauge-value">{{ score_value }}<span>/100</span></div>
+                                    <div class="score-gauge-rating">{{ scan_result.score.rating }}</div>
+                                </div>
+                            </div>
+                            <div class="score-detail">
+                                <div class="score-detail-label">Overall assessment checks</div>
+                                <div class="score-detail-rating {% if score_value >= 70 %}good{% elif score_value >= 40 %}medium{% endif %}">{{ scan_result.score.passed }} of {{ scan_result.score.total }} passed</div>
+                                <p class="score-detail-message">Combined result from applicable HTTP security-header checks{% if scan_result.tls %} and TLS certificate verification{% endif %}.</p>
+                                <div class="score-progress-track" role="progressbar" aria-label="Overall security score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ score_value }}">
+                                    <div class="score-progress-fill {{ fill_class }}" style="width: {{ score_value }}%;"></div>
+                                </div>
+                                <div class="applicable-checks">HTTP headers present: {{ ns.present }} of {{ ns.present + ns.missing }} applicable checks ({{ ns.missing }} missing).</div>
+                                {% if scan_result.tls %}
+                                    {% if scan_result.tls.success and scan_result.tls.verification|upper == 'VALID' %}
+                                    <div class="applicable-checks">TLS certificate verification: <span class="good">1 of 1 passed · Valid</span></div>
+                                    {% else %}
+                                    <div class="applicable-checks">TLS certificate verification: <span class="bad">0 of 1 passed</span></div>
+                                    {% endif %}
+                                {% elif scan_result.target.startswith('http://') %}
+                                    <div class="applicable-checks">TLS certificate verification: <span class="na">Not applicable (HTTP target)</span></div>
+                                {% else %}
+                                    <div class="applicable-checks">TLS certificate verification: <span class="na">Not available</span></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="result-counts" aria-label="Security header totals">
+                            <div class="result-count-card present">
+                                <span>Present</span><strong>{{ ns.present }}</strong>
+                                <small>Security headers detected</small>
+                            </div>
+                            <div class="result-count-card missing">
+                                <span>Missing</span><strong>{{ ns.missing }}</strong>
+                                <small>Recommended headers not found</small>
+                            </div>
+                            <div class="result-count-card na-card">
+                                <span>Not applicable</span><strong>{{ ns.na }}</strong>
+                                <small>Not applicable to this target</small>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="dark-card ai-dark-card" aria-labelledby="ai-heading">
+                        <div class="dark-card-heading">
+                            <div>
+                                <h2 id="ai-heading"><span class="card-symbol" aria-hidden="true">✧</span>AI-Assisted Analysis</h2>
+                                <p>AI interpretation of recorded findings and remediation guidance.</p>
+                            </div>
+                            <span class="ai-provider-pill">✦ Gemini</span>
+                        </div>
+                        <div id="ai-analysis-container"
+                             data-ai-url="{{ url_for('generate_ai_analysis', assessment_id=history_id) if history_id else '' }}">
+                            <p id="ai-status">Preparing AI-assisted security analysis...</p>
+                            <div id="ai-content"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="results-secondary-grid">
+                    <section class="dark-card findings-card" aria-labelledby="header-analysis">
+                        <div class="dark-card-heading">
+                            <div>
+                                <h2 id="header-analysis"><span class="card-symbol" aria-hidden="true">▤</span>Security Findings</h2>
+                                <p>Observed HTTP security header status and scanner guidance.</p>
+                            </div>
+                            <span class="ai-provider-pill">{{ scan_result.headers|length }} Checks</span>
+                        </div>
+                        <div class="dark-table-wrap">
+                            <table class="dark-table">
+                                <thead><tr><th>#</th><th>Security Header</th><th>Status</th><th>Details</th></tr></thead>
+                                <tbody>
+                                {% for item in scan_result.headers %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ item.name }}</td>
+                                    <td>
+                                        {% if item.status == 'PRESENT' %}<span class="dark-status present">Present</span>
+                                        {% elif item.status == 'MISSING' %}<span class="dark-status missing">Missing</span>
+                                        {% else %}<span class="dark-status na">Not applicable</span>{% endif %}
+                                    </td>
+                                    <td>{{ item.recommendation }}</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4">No header results were recorded.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="dark-card remediation-card" aria-labelledby="remediation-heading">
+                        <div class="dark-card-heading">
+                            <div>
+                                <h2 id="remediation-heading"><span class="card-symbol" aria-hidden="true">⌁</span>Scanner Recommendations</h2>
+                                <p>Remediation guidance generated from the scanner findings.</p>
+                            </div>
+                        </div>
+                        {% if scan_result.recommendations %}
+                            {% for item in scan_result.recommendations %}
+                            <div class="dark-recommendation">
+                                <h3>{{ item.title }}</h3>
+                                <p><strong>Finding:</strong> {{ item.finding }}</p>
+                                <p><strong>Why it matters:</strong> {{ item.why }}</p>
+                                <p><strong>Recommended remediation:</strong> {{ item.fix }}</p>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="dark-empty">No recommendations were generated from the available checks.</p>
+                        {% endif %}
+                    </section>
+                </div>
+
+                <div class="results-tertiary-grid">
+                    <section class="dark-card tls-card" aria-labelledby="tls-analysis">
+                        <div class="dark-card-heading">
+                            <div>
+                                <h2 id="tls-analysis"><span class="card-symbol" aria-hidden="true">◇</span>TLS / SSL Analysis</h2>
+                                <p>Certificate and transport security details, where applicable.</p>
+                            </div>
+                        </div>
+                        {% if scan_result.tls %}
+                            {% if scan_result.tls.success %}
+                            <div class="tls-dark-grid">
+                                <div class="tls-dark-item"><span>Certificate verification</span><strong class="{{ 'good' if scan_result.tls.verification == 'VALID' else 'bad' }}">{{ scan_result.tls.verification }}</strong></div>
+                                <div class="tls-dark-item"><span>TLS version</span><strong>{{ scan_result.tls.tls_version }}</strong></div>
+                                <div class="tls-dark-item"><span>Certificate issuer</span><strong>{{ scan_result.tls.issuer }}</strong></div>
+                                <div class="tls-dark-item"><span>Expiry date</span><strong>{{ scan_result.tls.expiry_date }}</strong></div>
+                                <div class="tls-dark-item"><span>Days remaining</span><strong>{{ scan_result.tls.days_remaining }}</strong></div>
+                            </div>
+                            {% else %}
+                            <p class="dark-empty">TLS analysis failed: {{ scan_result.tls.error }}</p>
+                            {% endif %}
+                        {% elif scan_result.target.startswith('http://') %}
+                            <p class="dark-empty">Not applicable: the assessed target uses HTTP rather than HTTPS. TLS certificate details are therefore unavailable.</p>
+                        {% else %}
+                            <p class="dark-empty">TLS assessment data was not returned for this target.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="dark-card report-download-card" aria-labelledby="report-heading">
+                        <div class="report-download-copy">
+                            <div class="report-download-icon" aria-hidden="true">▤</div>
+                            <div>
+                                <h2 id="report-heading">PDF Assessment Report</h2>
+                                <p>Download the assessment report with scanner findings, AI analysis when available, and remediation guidance.</p>
+                                {% if history_id %}
+                                <div class="history-record-note">Saved assessment · <a href="{{ url_for('history_detail', assessment_id=history_id) }}">View history record #{{ history_id }}</a></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ url_for('download_report', assessment_id=history_id) }}">
+                            <button class="pdf-download-button" type="submit">↓ Download PDF Report</button>
+                        </form>
+                    </section>
+                </div>
+            </section>
+
+            {% elif scan_result %}
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">Security Assessment Workspace</p>
+                    <h1>Web Security Assessment</h1>
+                    <p>Review the assessment error below. You can update the target and submit another authorized assessment.</p>
+                </div>
+            </div>
+            <div class="launch-grid" id="assessment-form">
+                <section class="panel form-panel" aria-labelledby="assessment-form-title">
+                    <div class="panel-heading"><div><h2 id="assessment-form-title">Start an Assessment</h2><p>Enter an authorized target URL to begin a security configuration assessment.</p></div></div>
+                    <form method="POST">
+                        <label class="field-label" for="target">Target URL</label>
+                        <input class="target-input" id="target" type="url" name="target" placeholder="https://example.com" value="{{ target }}" required>
+                        <label class="permission"><input type="checkbox" name="authorized" value="yes" {{ 'checked' if authorized else '' }}><span>I own this website or have explicit permission to test it.</span></label>
+                        <button class="primary-button" type="submit">Start Security Assessment</button>
+                    </form>
+                </section>
+                <section class="panel capability-panel" aria-labelledby="modules-title">
+                    <div class="panel-heading"><div><h2 id="modules-title">Assessment Modules</h2><p>Capabilities available in the current assessment workflow.</p></div></div>
+                    <div class="capability-list">
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">H</div><div><strong>HTTP Security Headers</strong><span>Inspect selected response security headers.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">T</div><div><strong>TLS / SSL Analysis</strong><span>Review certificate and TLS details when applicable.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">AI</div><div><strong>AI-Assisted Analysis</strong><span>Interpret recorded findings and remediation actions.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">R</div><div><strong>Assessment Reports</strong><span>Review history and download generated PDF reports.</span></div></div>
+                    </div>
+                </section>
+            </div>
+            <section class="panel assessment-failed" aria-labelledby="assessment-result-title">
+                <p class="eyebrow">Assessment Result</p>
+                <h2 id="assessment-result-title">Assessment Failed</h2>
+                <p class="error">{{ scan_result.error }}</p>
+            </section>
+
             {% else %}
-                <p class="empty-state">No recommendations generated from the available checks.</p>
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">Security Operations Workspace</p>
+                    <h1>Web Security Assessment</h1>
+                    <p>Assess HTTP security headers and TLS/SSL configuration, review prioritized findings, and access AI-assisted remediation guidance.</p>
+                </div>
+                <div class="heading-tag">Assessment workspace</div>
+            </div>
+
+            <div class="launch-grid" id="assessment-form">
+                <section class="panel form-panel" aria-labelledby="assessment-form-title">
+                    <div class="panel-heading">
+                        <div><h2 id="assessment-form-title">Start an Assessment</h2><p>Enter an authorized target URL to begin a security configuration assessment.</p></div>
+                    </div>
+                    <form method="POST">
+                        <label class="field-label" for="target">Target URL</label>
+                        <input class="target-input" id="target" type="url" name="target" placeholder="https://example.com" value="{{ target }}" required>
+                        <label class="permission"><input type="checkbox" name="authorized" value="yes" {{ 'checked' if authorized else '' }}><span>I own this website or have explicit permission to test it.</span></label>
+                        <button class="primary-button" type="submit">Start Security Assessment</button>
+                    </form>
+                </section>
+                <section class="panel capability-panel" aria-labelledby="modules-title">
+                    <div class="panel-heading">
+                        <div><h2 id="modules-title">Assessment Modules</h2><p>Capabilities available in the current assessment workflow.</p></div>
+                    </div>
+                    <div class="capability-list">
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">H</div><div><strong>HTTP Security Headers</strong><span>Inspect selected response security headers.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">T</div><div><strong>TLS / SSL Analysis</strong><span>Review certificate and TLS details when applicable.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">AI</div><div><strong>AI-Assisted Analysis</strong><span>Interpret recorded findings and remediation actions.</span></div></div>
+                        <div class="capability-item"><div class="capability-icon" aria-hidden="true">R</div><div><strong>Assessment Reports</strong><span>Review history and download generated PDF reports.</span></div></div>
+                    </div>
+                </section>
+            </div>
             {% endif %}
-        {% else %}
-            <h2>Assessment Failed</h2>
-            <p class="error">{{ scan_result.error }}</p>
-        {% endif %}
-    </section>
-    {% endif %}
-</main>
-<footer>VulnCloud · Educational security configuration assessment · Test only authorized targets</footer>
+        </main>
+
+        <footer>VulnCloud &middot; Web Security Assessment Platform &middot; Assess only authorized targets</footer>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+    const container = document.getElementById("ai-analysis-container");
+    const status = document.getElementById("ai-status");
+    const content = document.getElementById("ai-content");
+
+    if (!container || !status || !content) return;
+
+    const endpoint = container.dataset.aiUrl;
+
+    if (!endpoint) {
+        status.textContent = "AI analysis is unavailable for this assessment.";
+        return;
+    }
+
+    function addText(parent, label, value) {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(" " + (value || "")));
+        parent.appendChild(p);
+    }
+
+    function addHeading(parent, value) {
+        const heading = document.createElement("h3");
+        heading.textContent = value;
+        parent.appendChild(heading);
+    }
+
+    try {
+        status.textContent = "Gemini is analysing the recorded security findings...";
+
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Accept": "application/json" }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.analysis) {
+            throw new Error(data.error || "AI analysis failed.");
+        }
+
+        const analysis = data.analysis;
+        addHeading(content, "AI Assessment Summary");
+
+        const summary = document.createElement("p");
+        summary.textContent = analysis.summary;
+        content.appendChild(summary);
+
+        const provider = document.createElement("p");
+        provider.className = "muted";
+        provider.textContent = "Analysis engine: " + data.provider + " (" + data.model + ")";
+        content.appendChild(provider);
+
+        addHeading(content, "Prioritized Remediation Actions");
+
+        if (analysis.actions && analysis.actions.length > 0) {
+            analysis.actions.forEach(function (action) {
+                const card = document.createElement("div");
+                card.className = "recommendation";
+                addText(card, "Finding:", action.finding);
+                addText(card, "Priority:", action.priority);
+                addText(card, "Analysis:", action.explanation);
+                addText(card, "Recommended action:", action.suggested_action);
+                content.appendChild(card);
+            });
+        } else {
+            const message = document.createElement("p");
+            message.className = "empty-state";
+            message.textContent = "No additional AI remediation actions were generated.";
+            content.appendChild(message);
+        }
+
+        if (analysis.limitations && analysis.limitations.length > 0) {
+            addHeading(content, "AI Analysis Scope");
+            const list = document.createElement("ul");
+            analysis.limitations.forEach(function (item) {
+                const li = document.createElement("li");
+                li.textContent = item;
+                list.appendChild(li);
+            });
+            content.appendChild(list);
+        }
+
+        status.textContent = "AI-assisted analysis completed successfully.";
+
+    } catch (error) {
+        status.textContent =
+            "AI analysis is currently unavailable: " + error.message +
+            ". The recorded scanner results remain available.";
+    }
+});
+</script>
 </body>
 </html>

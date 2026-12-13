@@ -84,3 +84,21 @@ def get_assessment(db_path, assessment_id):
     item = dict(row)
     item["result"] = json.loads(item.pop("result_json"))
     return item
+
+def update_assessment_result(db_path, assessment_id, result):
+    """Update the stored assessment result without changing its history metadata."""
+
+    with _connect(db_path) as connection:
+        cursor = connection.execute(
+            """
+            UPDATE assessments
+            SET result_json = ?
+            WHERE id = ?
+            """,
+            (
+                json.dumps(result, ensure_ascii=False),
+                assessment_id,
+            ),
+        )
+
+        return cursor.rowcount > 0
