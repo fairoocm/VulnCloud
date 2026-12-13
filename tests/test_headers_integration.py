@@ -85,3 +85,86 @@ def test_local_demo_scan(monkeypatch):
     assert result["status_code"] == 200
     assert result["tls"] is None
     response.close.assert_called_once()
+
+def test_redirect_destination_is_revalidated_before_following(monkeypatch):
+    validation_calls = []
+    http_calls = []
+
+    def fake_validate(url):
+        validation_calls.append(url)
+
+        if url == "https://example.com/start":
+            return True, "Approved", "93.184.216.34"
+
+        return False, "Redirect destination is not approved.", None
+
+    def fake_https(url, pinned_ip=None, allow_redirects=False):
+        http_calls.append(url)
+
+        return {
+            "status_code": 302,
+            "headers": {},
+            "location": "https://internal.example/",
+            "target": url,
+        }
+
+    monkeypatch.setattr(
+        headers, "validate_target_with_ip", fake_validate
+    )
+    monkeypatch.setattr(
+        headers, "safe_https_headers", fake_https
+    )
+
+    result = headers.analyze_headers(
+        "https://example.com/start",
+        authorized=True,
+    )
+
+    assert result["success"] is False
+    assert "not approved" in result["error"].lower()
+
+    assert validation_calls == [
+        "https://example.com/start",
+        "https://internal.example/",
+    ]
+
+    # The rejected destination must never receive an HTTP request.
+    assert http_calls == ["https://example.com/start"]
+
+def test_public_scan_rejects_excessive_redirects(monkeypatch):
+    validation_calls = []
+    request_calls = []
+
+    def fake_validate(url):
+        validation_calls.append(url)
+        return True, "Approved", "93.184.216.34"
+
+    locations = [
+        "https://example.com/one",
+        "https://example.com/two",
+        "https://example.com/three",
+        "https://example.com/four",
+    ]
+
+    def fake_https(url, pinned_ip=None, allow_redirects=False):
+        request_calls.append(url)
+        return {
+            "status_code": 302,
+            "headers": {},
+            "location": locations[len(request_calls) - 1],
+            "target": url,
+        }
+
+    monkeypatch.setattr(headers, "validate_target_with_ip", fake_validate)
+    monkeypatch.setattr(headers, "safe_https_headers", fake_https)
+
+    result = headers.analyze_headers(
+        "https://example.com/start",
+        authorized=True,
+    )
+
+    assert result["success"] is False
+    assert "maximum of 3 redirects" in result["error"].lower()
+    assert len(request_calls) == 4
+    assert len(validation_calls) == 4
+    assert "https://example.com/four" not in request_calls
