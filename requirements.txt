@@ -5,4 +5,4 @@ dnspython
 certifi
 reportlab
 google-genai
-python-dotenv
+python-dotenveth-hash

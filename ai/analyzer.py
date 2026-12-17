@@ -4,6 +4,7 @@
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -18,6 +19,10 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 logger = logging.getLogger(__name__)
+
+MAX_AI_ATTEMPTS = 3
+AI_TIMEOUT_SECONDS = 60
+RETRY_DELAYS = (2, 5)
 
 
 class AIAction(BaseModel):
@@ -60,6 +65,7 @@ def _safe_scan_context(scan_result):
         score = None
 
     headers = []
+
     for item in scan_result.get("headers", []):
         if not isinstance(item, dict):
             continue
@@ -83,6 +89,7 @@ def _safe_scan_context(scan_result):
 
     if isinstance(tls, dict):
         days = tls.get("days_remaining")
+
         if not isinstance(days, int) or isinstance(days, bool):
             days = None
 
@@ -94,11 +101,13 @@ def _safe_scan_context(scan_result):
         }
 
     recommendations = []
+
     for item in scan_result.get("recommendations", []):
         if not isinstance(item, dict):
             continue
 
         finding = item.get("finding")
+
         if not isinstance(finding, str) or not finding.strip():
             continue
 
@@ -109,7 +118,7 @@ def _safe_scan_context(scan_result):
             "fix": str(item.get("fix", ""))[:500],
         })
 
-    context = {
+    return {
         "configuration_score": score,
         "score_type": "VulnCloud configuration score out of 100, not CVSS",
         "headers": headers,
@@ -117,14 +126,13 @@ def _safe_scan_context(scan_result):
         "recommendations": recommendations,
     }
 
-    return context
-
 
 def analyze_scan_result(scan_result, client=None):
-    """Generate AI guidance without changing the original scanner findings."""
+    """Generate AI guidance without changing original scanner findings."""
 
     try:
         context = _safe_scan_context(scan_result)
+
     except (ValueError, TypeError) as error:
         return {
             "success": False,
@@ -132,6 +140,7 @@ def analyze_scan_result(scan_result, client=None):
         }
 
     api_key = os.getenv("GEMINI_API_KEY")
+
     if not api_key and client is None:
         return {
             "success": False,
@@ -166,34 +175,80 @@ Assessment data:
                 api_key=api_key,
                 http_options=types.HttpOptions(
                     retry_options=types.HttpRetryOptions(
-                        attempts=1
+                        attempts=MAX_AI_ATTEMPTS
                     )
                 )
             )
 
-        response = client.interactions.create(
-            model=MODEL,
-            input=prompt,
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": AIAnalysis.model_json_schema(),
-            },
-            timeout=45,
-        )
+        response = None
 
-        if not response.output_text:
+        for attempt in range(MAX_AI_ATTEMPTS):
+            try:
+                response = client.interactions.create(
+                    model=MODEL,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": AIAnalysis.model_json_schema(),
+                    },
+                    timeout=AI_TIMEOUT_SECONDS,
+                )
+
+                break
+
+            except Exception as error:
+                error_name = type(error).__name__
+                error_message = str(error).lower()
+
+                retryable = (
+                    error_name in {
+                        "InternalServerError",
+                        "ServiceUnavailable",
+                        "APITimeoutError",
+                        "ReadTimeout",
+                        "ConnectTimeout",
+                        "DeadlineExceeded",
+                        "ResourceExhausted",
+                    }
+                    or "503" in error_message
+                    or "429" in error_message
+                    or "temporarily unavailable" in error_message
+                    or "timed out" in error_message
+                )
+
+                if not retryable or attempt == MAX_AI_ATTEMPTS - 1:
+                    raise
+
+                delay = RETRY_DELAYS[min(attempt, len(RETRY_DELAYS) - 1)]
+
+                logger.warning(
+                    "Gemini request failed (%s). Retrying in %s seconds "
+                    "(attempt %s/%s).",
+                    error_name,
+                    delay,
+                    attempt + 2,
+                    MAX_AI_ATTEMPTS,
+                )
+
+                time.sleep(delay)
+
+        if response is None or not response.output_text:
             raise ValueError("Gemini returned an empty response.")
 
-        analysis = AIAnalysis.model_validate_json(response.output_text)
+        analysis = AIAnalysis.model_validate_json(
+            response.output_text
+        )
 
         # Retain only actions linked to actual scanner recommendations.
         allowed_findings = {
-            item["finding"] for item in context["recommendations"]
+            item["finding"]
+            for item in context["recommendations"]
         }
 
         analysis.actions = [
-            action for action in analysis.actions
+            action
+            for action in analysis.actions
             if action.finding in allowed_findings
         ]
 
@@ -207,13 +262,14 @@ Assessment data:
     except Exception as error:
         logger.exception(
             "VulnCloud AI analysis failed: %s",
-            type(error).__name__
+            type(error).__name__,
         )
 
         return {
             "success": False,
             "error": (
                 "AI analysis is temporarily unavailable. "
-                "The original scanner results are unaffected."
+                "Please retry later. The original scanner results "
+                "are unaffected."
             ),
         }

@@ -1,3 +1,4 @@
+from blockchain.routes import blockchain_bp
 from ai.analyzer import analyze_scan_result
 from datetime import datetime, timezone
 from io import BytesIO
@@ -17,6 +18,7 @@ from reports.pdf_report import create_pdf_report
 app = Flask(__name__)
 app.config["HISTORY_DB"] = str(Path(app.instance_path) / "vulncloud_history.db")
 initialize_history(app.config["HISTORY_DB"])
+app.register_blueprint(blockchain_bp)
 
 @app.route("/", methods=["GET", "POST"])
 def dashboard():
@@ -100,7 +102,7 @@ def generate_ai_analysis(assessment_id):
 
     status_code = 200 if ai_result.get("success") else 503
     return jsonify(ai_result), status_code
-    @app.route("/download-report/<int:assessment_id>", methods=["POST"])
+@app.route("/download-report/<int:assessment_id>", methods=["POST"])
 def download_report(assessment_id):
     # Retrieve the saved assessment from SQLite.
     assessment = get_assessment(
@@ -120,7 +122,7 @@ def download_report(assessment_id):
             {"Content-Type": "text/plain; charset=utf-8"},
         )
 
-    # Generate the PDF using the saved scan and AI analysis.
+    # Generate PDF using saved scanner and AI results.
     pdf_buffer = BytesIO()
     create_pdf_report(scan_result, pdf_buffer)
     pdf_buffer.seek(0)
@@ -130,16 +132,6 @@ def download_report(assessment_id):
         mimetype="application/pdf",
         as_attachment=True,
         download_name=f"VulnCloud_Assessment_{assessment_id}.pdf",
-    )
-
-    pdf_buffer = BytesIO()
-    create_pdf_report(scan_result, pdf_buffer)
-    pdf_buffer.seek(0)
-    return send_file(
-        pdf_buffer,
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name="VulnCloud_Assessment_Report.pdf",
     )
 
 

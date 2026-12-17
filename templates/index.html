@@ -413,7 +413,64 @@
             box-shadow: 0 5px 16px rgba(46,99,217,.2); font-size: 10px; font-weight: 850;
         }
         .pdf-download-button:hover { filter: brightness(1.1); }
-        .history-record-note { margin-top: 13px; color: #8298b3; font-size: 10px; }
+
+.report-action-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    min-width: 205px;
+}
+
+.report-action-stack form {
+    width: 100%;
+    margin: 0;
+}
+
+.report-action-stack .pdf-download-button {
+    width: 100%;
+}
+
+.blockchain-anchor-button {
+    width: 100%;
+    min-height: 39px;
+    padding: 9px 13px;
+    border: 1px solid #248b83;
+    border-radius: 8px;
+    color: #eafffb;
+    background: linear-gradient(135deg, #087e78, #126b9a);
+    font-size: 10px;
+    font-weight: 850;
+    cursor: pointer;
+}
+
+.blockchain-anchor-button:hover {
+    filter: brightness(1.12);
+}
+
+.blockchain-anchor-button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.blockchain-status {
+    max-width: 280px;
+    margin: 0;
+    color: #a8c6dc;
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+    .report-action-stack {
+        width: 100%;
+        align-items: stretch;
+    }
+}
+
+        .history-record-note {
+            margin-top: 13px; color: #8298b3; font-size: 10px; }
         .history-record-note a { color: #69c4ff; font-weight: 750; text-decoration: none; }
         .history-record-note a:hover { text-decoration: underline; }
 
@@ -729,9 +786,29 @@
                                 {% endif %}
                             </div>
                         </div>
-                        <form method="POST" action="{{ url_for('download_report', assessment_id=history_id) }}">
-                            <button class="pdf-download-button" type="submit">↓ Download PDF Report</button>
-                        </form>
+
+<div class="report-action-stack">
+    <form method="POST" action="{{ url_for('download_report', assessment_id=history_id) }}">
+        <button class="pdf-download-button" type="submit">
+            ↓ Download PDF Report
+        </button>
+    </form>
+
+    <button
+        class="blockchain-anchor-button"
+        id="blockchain-anchor-button"
+        type="button"
+        data-prepare-url="{{ url_for('blockchain.prepare_blockchain_report', assessment_id=history_id) }}"
+        data-anchor-url="{{ url_for('blockchain.anchor_report', assessment_id=history_id) }}"
+        data-status-url="{{ url_for('blockchain.blockchain_status') }}"
+data-integrity-url="{{ url_for('blockchain.assessment_integrity', assessment_id=history_id) }}">
+        Anchor PDF on Sepolia
+    </button>
+
+    <p id="blockchain-anchor-status" class="blockchain-status"
+       role="status" aria-live="polite"></p>
+</div>
+
                     </section>
                 </div>
             </section>
@@ -904,6 +981,279 @@ document.addEventListener("DOMContentLoaded", async function () {
             "AI analysis is currently unavailable: " + error.message +
             ". The recorded scanner results remain available.";
     }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const button = document.getElementById("blockchain-anchor-button");
+    const status = document.getElementById("blockchain-anchor-status");
+
+    if (!button || !status) return;
+
+    const SEPOLIA_CHAIN_ID = "0xaa36a7";
+    const ANCHOR_SELECTOR = "0xe1510af3";
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function postJson(url, payload) {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "The VulnCloud request failed.");
+        }
+
+        return data;
+    }
+
+    async function downloadPdf(pdfBase64, filename) {
+        const binary = window.atob(pdfBase64);
+        const bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+
+    async function loadSavedIntegrity() {
+        try {
+            const response = await fetch(button.dataset.integrityUrl, {
+                headers: { "Accept": "application/json" }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error("Unable to load blockchain records.");
+            }
+
+            if (!data.records || data.records.length === 0) {
+                status.textContent =
+                    "No blockchain integrity record has been saved for this assessment yet.";
+                return;
+            }
+
+            const record = data.records[0];
+
+            status.replaceChildren();
+
+            const message = document.createElement("span");
+            message.textContent =
+                "Verified on Ethereum Sepolia · Block " +
+                record.block_number + " · ";
+            status.appendChild(message);
+
+            if (/^0x[a-fA-F0-9]{64}$/.test(record.transaction_hash)) {
+                const link = document.createElement("a");
+                link.href =
+                    "https://sepolia.etherscan.io/tx/" +
+                    record.transaction_hash;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "View transaction";
+                link.style.color = "#75ccff";
+                status.appendChild(link);
+            }
+        } catch (error) {
+            console.error("Blockchain history display error:", error);
+            status.textContent =
+                "Blockchain verification history is temporarily unavailable.";
+        }
+    }
+
+    loadSavedIntegrity();
+
+    button.addEventListener("click", async function () {
+        if (!window.ethereum) {
+            status.textContent =
+                "MetaMask was not detected. Please open VulnCloud in Chrome with MetaMask installed.";
+            return;
+        }
+
+        button.disabled = true;
+
+        let submittedTransaction = null;
+
+        try {
+            status.textContent = "Connecting to MetaMask...";
+
+            const accounts = await window.ethereum.request({
+                method: "eth_requestAccounts"
+            });
+
+            if (!accounts || !accounts.length) {
+                throw new Error("Please connect your MetaMask account.");
+            }
+
+            const account = accounts[0];
+
+            status.textContent = "Checking VulnCloud blockchain configuration...";
+
+            const statusResponse = await fetch(button.dataset.statusUrl, {
+                headers: { "Accept": "application/json" }
+            });
+
+            const chainStatus = await statusResponse.json();
+
+            if (!statusResponse.ok || !chainStatus.success) {
+                throw new Error(chainStatus.error || "Sepolia connection failed.");
+            }
+
+            if (chainStatus.chain_id !== 11155111) {
+                throw new Error("VulnCloud is not configured for Sepolia.");
+            }
+
+            let currentChain = await window.ethereum.request({
+                method: "eth_chainId"
+            });
+
+            if (currentChain.toLowerCase() !== SEPOLIA_CHAIN_ID) {
+                status.textContent = "Please switch MetaMask to Sepolia...";
+
+                await window.ethereum.request({
+                    method: "wallet_switchEthereumChain",
+                    params: [{ chainId: SEPOLIA_CHAIN_ID }]
+                });
+
+                currentChain = await window.ethereum.request({
+                    method: "eth_chainId"
+                });
+            }
+
+            if (currentChain.toLowerCase() !== SEPOLIA_CHAIN_ID) {
+                throw new Error("Please select Ethereum Sepolia in MetaMask.");
+            }
+
+            if (account.toLowerCase() !== chainStatus.owner.toLowerCase()) {
+                throw new Error(
+                    "Connected wallet is not the owner of the VulnCloud smart contract."
+                );
+            }
+
+            status.textContent = "Preparing the exact PDF and SHA-256 hash...";
+
+            const prepared = await postJson(button.dataset.prepareUrl, {});
+
+            if (!/^[0-9a-f]{64}$/i.test(prepared.report_sha256)) {
+                throw new Error("VulnCloud returned an invalid PDF hash.");
+            }
+
+            if (!prepared.pdf_base64 || !prepared.filename) {
+                throw new Error("The prepared PDF data is incomplete.");
+            }
+
+            const transactionData =
+                ANCHOR_SELECTOR + prepared.report_sha256.toLowerCase();
+
+            status.textContent =
+                "Review the Sepolia transaction in MetaMask and approve it.";
+
+            submittedTransaction = await window.ethereum.request({
+                method: "eth_sendTransaction",
+                params: [{
+                    from: account,
+                    to: chainStatus.contract_address,
+                    data: transactionData,
+                    value: "0x0"
+                }]
+            });
+
+            status.textContent =
+                "Transaction submitted. Waiting for Sepolia confirmation...";
+
+            // Wait for the wallet provider to report a mined transaction.
+            let receipt = null;
+            const deadline = Date.now() + 180000;
+
+            while (Date.now() < deadline) {
+                receipt = await window.ethereum.request({
+                    method: "eth_getTransactionReceipt",
+                    params: [submittedTransaction]
+                });
+
+                if (receipt) break;
+
+                await sleep(3000);
+            }
+
+            if (!receipt) {
+                throw new Error(
+                    "Transaction is still pending. Transaction hash: " +
+                    submittedTransaction
+                );
+            }
+
+            if (parseInt(receipt.status, 16) !== 1) {
+                throw new Error("The Sepolia transaction failed.");
+            }
+
+            status.textContent =
+                "Transaction mined. Independently verifying the on-chain record...";
+
+            // Retry briefly in case the public RPC has not indexed the receipt yet.
+            let anchored = null;
+            let lastError = "";
+
+            for (let attempt = 0; attempt < 8; attempt++) {
+                try {
+                    anchored = await postJson(button.dataset.anchorUrl, {
+                        report_sha256: prepared.report_sha256,
+                        transaction_hash: submittedTransaction
+                    });
+                    break;
+                } catch (error) {
+                    lastError = error.message;
+                    if (attempt < 7) await sleep(3000);
+                }
+            }
+
+            if (!anchored) {
+                throw new Error(
+                    "The transaction was mined, but VulnCloud could not yet " +
+                    "verify it. Transaction: " + submittedTransaction +
+                    ". Details: " + lastError
+                );
+            }
+
+            await downloadPdf(prepared.pdf_base64, prepared.filename);
+
+            status.textContent =
+                "Verified on Ethereum Sepolia. PDF downloaded. Transaction: " +
+                submittedTransaction;
+
+        } catch (error) {
+            console.error("VulnCloud blockchain error:", error);
+
+            status.textContent = error.message;
+
+        } finally {
+            button.disabled = false;
+        }
+    });
 });
 </script>
 </body>

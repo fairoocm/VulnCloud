@@ -49,4 +49,79 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px;bor
 {% for item in assessment.result.recommendations %}<div class="recommendation"><strong>{{ item.title }}</strong><p><b>Finding:</b> {{ item.finding }}</p><p><b>Why:</b> {{ item.why }}</p><p><b>Fix:</b> {{ item.fix }}</p></div>{% else %}<p class="muted">No recommendations.</p>{% endfor %}
 </section>
 {% endif %}
+
+<section class="panel" id="blockchain-integrity-panel"
+    data-integrity-url="{{ url_for('blockchain.assessment_integrity', assessment_id=assessment.id) }}">
+    <h3>Blockchain Integrity Verification</h3>
+    <p class="muted" id="blockchain-integrity-status">
+        Checking saved Ethereum Sepolia records...
+    </p>
+    <div id="blockchain-integrity-records"></div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+    const panel = document.getElementById("blockchain-integrity-panel");
+    const status = document.getElementById("blockchain-integrity-status");
+    const recordsContainer = document.getElementById("blockchain-integrity-records");
+
+    try {
+        const response = await fetch(panel.dataset.integrityUrl, {
+            headers: { "Accept": "application/json" }
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error("Unable to retrieve blockchain records.");
+        }
+
+        if (!data.records || data.records.length === 0) {
+            status.textContent =
+                "No blockchain integrity record exists for this assessment yet.";
+            return;
+        }
+
+        status.textContent =
+            data.records.length + " verified blockchain record(s) found.";
+
+        data.records.forEach(function (record) {
+            const card = document.createElement("div");
+            card.className = "recommendation";
+
+            function addDetail(label, value) {
+                const p = document.createElement("p");
+                p.textContent = label + ": " + value;
+                card.appendChild(p);
+            }
+
+            addDetail("Status", "Verified on Ethereum Sepolia");
+            addDetail("PDF SHA-256", record.report_sha256);
+            addDetail("Block number", record.block_number);
+            addDetail("Contract", record.contract_address);
+            addDetail("Anchored by", record.anchored_by);
+            addDetail(
+                "Anchored at",
+                new Date(record.anchored_at * 1000).toLocaleString()
+            );
+
+            if (/^0x[a-fA-F0-9]{64}$/.test(record.transaction_hash)) {
+                const link = document.createElement("a");
+                link.href =
+                    "https://sepolia.etherscan.io/tx/" + record.transaction_hash;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "View transaction on Sepolia Etherscan";
+                card.appendChild(link);
+            }
+
+            recordsContainer.appendChild(card);
+        });
+    } catch (error) {
+        status.textContent =
+            "Blockchain verification details are temporarily unavailable.";
+        console.error(error);
+    }
+});
+</script>
+
 </main></body></html>
